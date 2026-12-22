@@ -11,9 +11,12 @@ dependency.
 
 ## Two scanners do not agree
 
-<!-- After the first CI run: compare the Trivy and Grype counts for the same image.
-     Which CVEs did only one of them report? Why (different databases, vendor
-     severity vs NVD severity, how unfixed CVEs are handled)? Which one did you trust? -->
+On the first run (2026-12-22) Trivy reported 0 critical CVEs in the hardened image while
+Grype reported 2. Scanners use different vulnerability databases and severity sources
+(distribution advisories vs NVD), so the same package can be rated differently.
+
+<!-- Open reports-hardened from the CI run, find the 2 Grype criticals, and note
+     why Trivy rated them lower. Which source did you trust, and why? -->
 
 ## Not every CVE can be fixed today
 

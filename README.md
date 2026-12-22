@@ -40,8 +40,24 @@ flowchart LR
 Each CI run writes the comparison table to its run summary (Actions, latest **CI** run,
 "Before/after comparison"). Numbers change as CVE databases update, so every table is dated.
 
-<!-- Paste the latest table here, with its date. -->
-_First run pending._
+Measured by CI run [#1](https://github.com/Norafam9029/container-security-lab/actions/runs/51018191273) on 2026-12-22:
+
+| Metric | vulnerable | hardened |
+| --- | --- | --- |
+| CVEs critical (Trivy) | 239 | 0 |
+| CVEs high (Trivy) | 3094 | 53 |
+| CVEs medium (Trivy) | 10124 | 76 |
+| CVEs low (Trivy) | 3838 | 69 |
+| CVEs with a fix available (Trivy) | 14550 | 6 |
+| CVEs critical (Grype) | 335 | 2 |
+| CVEs high (Grype) | 2374 | 61 |
+| Secrets found in image | 1 | 0 |
+| Dockerfile misconfigurations | 5 | 0 |
+| Image size | 452 MB | 53 MB |
+
+Counts are unique (CVE, package) pairs. The hardened image passes the gate because none of
+its remaining HIGH findings has a fix yet; they are reported, not hidden. Trivy and Grype
+disagree on critical findings (0 vs 2), which is why this lab runs both.
 
 ## Run it yourself
 
