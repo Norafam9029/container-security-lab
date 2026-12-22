@@ -1,0 +1,56 @@
+# Re-scan the published image every night: new CVEs are disclosed daily,
+# so an image that passed yesterday can fail today.
+name: Nightly re-scan
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rescan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read   # pull the image from GHCR
+      issues: write    # open an issue when the scan fails
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:latest" >> "$GITHUB_ENV"
+      - name: Scan published image
+        id: scan
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: v0.76.2
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: policy/.trivyignore
+          format: table
+          output: trivy-nightly.txt
+          exit-code: "1"
+      - name: Open an issue
+        if: steps.scan.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "The nightly scan of \`$IMAGE\` found fixable HIGH/CRITICAL vulnerabilities."
+            echo
+            echo '```'
+            head -c 60000 trivy-nightly.txt
+            echo '```'
+          } > body.md
+          gh issue create --title "Nightly scan: new vulnerabilities ($(date -u +%Y-%m-%d))" --body-file body.md

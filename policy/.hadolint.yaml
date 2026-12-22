@@ -1,0 +1,7 @@
+failure-threshold: error
+override:
+  error:
+    - DL3002   # last USER should not be root
+    - DL3007   # using the latest tag
+    - DL3020   # use COPY instead of ADD for files
+    - DL3025   # use JSON form for CMD

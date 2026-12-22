@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+# Hardened build of the same app. Each choice maps to docs/hardening-checklist.md.
+#
+# Pin the base image by digest before release: run `make pin` and commit the result.
+# Dependabot then keeps the digest up to date through pull requests.
+ARG PYTHON_IMAGE=python:3.12-slim
+
+# ---- build stage: tools needed only to install dependencies ----
+FROM ${PYTHON_IMAGE} AS build
+WORKDIR /src
+COPY app/requirements.txt .
+RUN python -m venv /venv \
+ && /venv/bin/pip install --no-cache-dir --require-hashes -r requirements.txt
+
+# ---- runtime stage: only the interpreter, the virtualenv and the app ----
+FROM ${PYTHON_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/venv/bin:$PATH
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+COPY --from=build /venv /venv
+COPY --chown=root:root app/main.py /app/
+WORKDIR /app
+USER 10001
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

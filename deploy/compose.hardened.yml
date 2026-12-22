@@ -1,0 +1,21 @@
+# Hardened runtime settings. See docs/hardening-checklist.md for why each line is here.
+services:
+  app:
+    image: csl:hardened
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.hardened
+    ports:
+      - "127.0.0.1:8002:8000"     # reachable from this host only
+    user: "10001:10001"
+    read_only: true               # root filesystem cannot be written
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    cap_drop:
+      - ALL                       # the app needs no Linux capabilities
+    security_opt:
+      - no-new-privileges:true    # setuid binaries cannot raise privileges
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100               # stops fork bombs
+    restart: on-failure:3

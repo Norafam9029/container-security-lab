@@ -1,0 +1,5 @@
+# Accepted risks for the hardened image. Every entry needs:
+#   - the reason it does not apply or cannot be fixed yet
+#   - an expiry date, after which the gate blocks again (exp:YYYY-MM-DD)
+# Example:
+# CVE-2026-00000 exp:2027-03-31  # affects only the X feature, which this app does not use

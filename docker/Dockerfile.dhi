@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+# Same app on Docker Hardened Images (DHI): minimal, no shell, non-root by default.
+# DHI images need a (free) Docker Hub login. Check the exact image references in the
+# DHI catalog on Docker Hub and pass them as build arguments:
+#   docker build -f docker/Dockerfile.dhi \
+#     --build-arg DHI_BUILD_IMAGE=<python dev image> \
+#     --build-arg DHI_RUNTIME_IMAGE=<python runtime image> .
+# The build and runtime images must ship the same Python version and path,
+# because the virtualenv is copied from one to the other.
+ARG DHI_BUILD_IMAGE=dhi.io/python:3.12-dev
+ARG DHI_RUNTIME_IMAGE=dhi.io/python:3.12
+
+FROM ${DHI_BUILD_IMAGE} AS build
+WORKDIR /src
+COPY app/requirements.txt .
+RUN python -m venv /venv \
+ && /venv/bin/pip install --no-cache-dir --require-hashes -r requirements.txt
+
+FROM ${DHI_RUNTIME_IMAGE}
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/venv/bin:$PATH
+COPY --from=build /venv /venv
+COPY app/main.py /app/
+WORKDIR /app
+EXPOSE 8000
+# DHI runtime images have no shell, so the healthcheck runs Python directly
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

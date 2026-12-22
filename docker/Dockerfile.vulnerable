@@ -1,0 +1,26 @@
+# INTENTIONALLY INSECURE. This image is the "before" baseline for the lab.
+# Every line below breaks a hardening rule on purpose; see docs/hardening-checklist.md.
+# Never use it as a template.
+
+# Old, full-size base image, referenced by a mutable tag
+FROM python:3.9
+
+# Credential baked into the image metadata (visible with `docker inspect`)
+ENV DB_PASSWORD=changeme123
+
+# Build and debug tools shipped in the runtime image
+RUN apt-get update && apt-get install -y curl vim gcc netcat-openbsd
+
+# ADD copies the whole build context, not just the app
+ADD . /src
+WORKDIR /src/app
+
+# Private key generated inside an image layer
+RUN openssl genrsa -out /src/deploy_key.pem 2048
+
+# Unpinned dependencies, no hash checking
+RUN pip install fastapi uvicorn
+
+EXPOSE 8000
+# Runs as root, no HEALTHCHECK, shell form CMD
+CMD uvicorn main:app --host 0.0.0.0 --port 8000

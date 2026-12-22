@@ -1,0 +1,12 @@
+# INTENTIONALLY INSECURE runtime settings, for comparison only.
+services:
+  app:
+    image: csl:vulnerable
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.vulnerable
+    ports:
+      - "8001:8000"          # published on every interface
+    privileged: true         # full access to the host's devices and kernel features
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # root on the host, in practice
